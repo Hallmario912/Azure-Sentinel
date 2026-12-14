@@ -1,0 +1,7 @@
+AzureActivity
+| where TimeGenerated >= ago(1h)
+| where ingestion_time() >= ago(15m)
+| where ResourceGroup =~ "rg-p20-sentinel"
+| where OperationNameValue =~ "Microsoft.Resources/deployments/write"
+| where ActivityStatusValue in~ ("Succeeded", "Success")
+| project TimeGenerated, Caller, CallerIpAddress, ResourceGroup, ResourceId, CorrelationId

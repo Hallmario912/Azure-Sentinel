@@ -120,7 +120,7 @@ An earlier URI construction produced MissingApiVersionParameter; rebuilding the 
 
 - Incident 1: repeated Linux SSH authentication failures; closed.
 - Incidents 4 and 5: successful workload NSG rule changes; authorized temporary rule creation/removal reviewed. Rule was removed to restore the original configuration.
-- Incidents 2 and 3: successful ARM deployment activity from the lab organizational identity. The uploaded ARM and NSG-labelled CSVs are byte-identical 32-row exports, not independent evidence for two detections. Correlated rows must not be counted as separate deployments; exact deployment name remains unverified. The NSG screenshots provide separate rule-change evidence.
+- Incidents 2 and 3: successful ARM deployment activity from the lab organizational identity. The original ARM and NSG-labelled CSVs were byte-identical 32-row exports. The redundant NSG copy was removed; the retained [correlated-event export](P20-ARM-Incident-Correlated-Events.csv) does not include operation names or populated resource IDs. Correlated rows must not be counted as separate deployments; exact deployment name remains unverified. The NSG screenshots provide separate rule-change evidence.
 - Alerts for the remaining four incidents were classified as informational, expected activity / security testing, annotated and resolved. Individual incident pages subsequently showed closure.
 
 ## Lessons learned

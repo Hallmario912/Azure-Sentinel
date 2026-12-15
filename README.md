@@ -143,12 +143,11 @@ Screenshots are grouped by operational purpose rather than upload order. Interme
 
 | CSV export | Contents verified |
 |---|---|
-| [query_data.csv](query_data.csv) | 50 AzureActivity rows, including deployment and Sentinel content operations |
-| [P20-AzureActivity-Ingestion-Verified.csv](P20-AzureActivity-Ingestion-Verified.csv) | 20 Syslog rows (Linux authentication telemetry), despite the filename |
-| [Successful ARM deployment in the Sentinel lab.csv](Successful%20ARM%20deployment%20in%20the%20Sentinel%20lab.csv) | 32 rows with time, resource group, resource ID and correlation ID |
-| [NSG rule change in Sentinel Lab.csv](NSG%20rule%20change%20in%20Sentinel%20Lab.csv) | Identical file content to the ARM export; not independent NSG evidence |
+| [P20-AzureActivity-Sample.csv](P20-AzureActivity-Sample.csv) | 50 AzureActivity rows, including deployment and Sentinel content operations |
+| [P20-Syslog-Linux-Authentication.csv](P20-Syslog-Linux-Authentication.csv) | 20 Syslog rows (Linux authentication telemetry) |
+| [P20-ARM-Incident-Correlated-Events.csv](P20-ARM-Incident-Correlated-Events.csv) | 32 correlated event rows from the ARM-labelled investigation export; operation names absent and resource IDs blank |
 
-The NSG screenshots above provide direct evidence of rule-change detection. CSV rows are samples, not total event counts or counts of unique deployments. Review exported resource identifiers and log fields for sensitive information before redistribution.
+The original NSG-labelled CSV was byte-identical to the ARM-labelled export and has been removed from the current tree. The original export bytes are preserved under descriptive filenames; the separate NSG CSV cannot be recovered from the deleted environment. The NSG screenshots above provide direct evidence of rule-change detection. CSV rows are samples, not total event counts or counts of unique deployments. Review exported resource identifiers and log fields for sensitive information before redistribution.
 
 ## Troubleshooting highlights
 
@@ -175,7 +174,7 @@ The currently published [Terraform configuration](main.tf) is the original minim
 - [Troubleshooting report](TROUBLESHOOTING.md)
 - [FinOps notes](FINOPS.md)
 
-The expanded local Terraform configuration has not been uploaded. The repository now includes 19 screenshots and four CSV exports, indexed in the lab evidence section above. Network segmentation, monitoring break/fix and teardown remain reported outcomes rather than independently verified by the uploaded screenshots. Never publish Terraform state, access tokens, credentials or unredacted identity/network details.
+The expanded local Terraform configuration has not been uploaded. The repository now includes 19 screenshots and three distinct CSV exports, indexed in the lab evidence section above. Network segmentation, monitoring break/fix and teardown remain reported outcomes rather than independently verified by the uploaded screenshots. Never publish Terraform state, access tokens, credentials or unredacted identity/network details.
 
 ## Skills demonstrated
 

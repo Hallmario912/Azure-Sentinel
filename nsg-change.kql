@@ -1,0 +1,10 @@
+AzureActivity
+| where TimeGenerated >= ago(1h) and ingestion_time() >= ago(15m)
+| where ResourceGroup =~ "rg-p20-sentinel"
+| where OperationNameValue in~ ("Microsoft.Network/networkSecurityGroups/securityRules/write",
+    "Microsoft.Network/networkSecurityGroups/securityRules/delete")
+| where ActivityStatusValue in~ ("Succeeded", "Success")
+| extend ResourceId = coalesce(_ResourceId, ResourceId)
+| where ResourceId endswith "/networkSecurityGroups/nsg-p20-workload"
+    or ResourceId contains "/networkSecurityGroups/nsg-p20-workload/securityRules/"
+| project TimeGenerated, Caller, CallerIpAddress, OperationNameValue, ResourceId, CorrelationId

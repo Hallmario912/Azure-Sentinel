@@ -1,84 +1,83 @@
-# Azure Sentinel Lab
+# Project 20 — Microsoft Sentinel SIEM Deployment & Incident Investigation
 
-Build a Microsoft Sentinel lab that turns a successful Azure Resource Manager deployment into a low-severity incident. The test deployment writes an Azure Activity event without provisioning resources. The exercise finishes when you can trace the incident back to the actor, deployment, and Azure Activity event.
+**Status: Completed — December 14, 2026 | Region: East US 2**
 
-This lab uses the existing [GitHub repository](https://github.com/Hallmario912/Azure-Sentinel-Lap).
+## Overview
 
-## Cost estimate and approval
+This Azure cloud engineering lab implements and validates a small operational security monitoring environment. The goal was not merely to deploy a SIEM, but to collect telemetry, detect controlled test activity, investigate alerts, restore monitoring after a simulated failure, and remove the infrastructure.
 
-**Estimated Azure cost for the first month and subsequent months at this scope is $0 USD.** The estimate assumes East US 2, pay-as-you-go pricing, a dedicated workspace, and Azure Activity as the sole data source. Pricing was reviewed December 14, 2026. The estimate does not rely on the Sentinel free trial.
+**Results:** All five planned operational test paths completed; three scheduled detection rules produced alerts and incidents; five incidents were investigated and closed. Infrastructure teardown was completed as reported at lab closeout.
 
-| Item | Lab usage | Estimated cost |
-| --- | --- | --- |
-| Microsoft Sentinel and Log Analytics | Azure Activity is the only connector. Microsoft lists the `AzureActivity` table as free for Sentinel and Log Analytics ingestion. | $0 |
-| Analytics retention | Terraform sets 30 days. Microsoft includes up to 90 days of Analytics Logs retention for Sentinel workspaces. | $0 |
-| Detection and triage | One Sentinel scheduled analytics rule runs against `AzureActivity`. The test template has no resources. The Sentinel experience in the Defender portal requires no separate Defender XDR or E5 license. | $0 additional |
+## Architecture
 
-[Microsoft Sentinel billing](https://learn.microsoft.com/en-us/azure/sentinel/billing) · [Azure Monitor pricing](https://azure.microsoft.com/en-us/pricing/details/monitor/) · [Sentinel in the Defender portal](https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal)
+- Terraform-managed Azure resource group and Log Analytics workspace with Microsoft Sentinel.
+- Virtual network, two subnets, workload NSG, Linux VM and NAT Gateway.
+- Azure Monitor Agent and data collection rule targeting Linux authentication facilities (auth and authpriv).
+- Subscription-level Administrative Activity Log export to Log Analytics.
+- Microsoft Defender portal integration for incident investigation.
 
-The estimate can change if billable data sources send logs to the workspace or if extended retention, data export, the Sentinel data lake, or playbooks are enabled. Check Azure Cost Management after the lab runs to verify actual charges.
-
-**Deployment status is pending your explicit approval.** Review the estimate, the target lab subscription, and the Terraform plan before approving any Azure changes. Approval covers the lab workspace, Sentinel onboarding, the Azure Activity connector and its policy assignment, one analytics rule, and the test events. Any addition that could increase costs requires a revised estimate and approval.
-
-## 1. Provision the lab workspace
-
-Use a dedicated Azure lab subscription. You need Azure CLI, Terraform, and permission to create the resource group and workspace, enable Sentinel, and configure the Azure Activity connector and its policy assignment. Check that `Microsoft.OperationalInsights` and `Microsoft.SecurityInsights` are registered in the subscription before applying.
-
-From this project directory, sign in and select your lab subscription.
-
-```powershell
-az login
-az account set --subscription '<lab-subscription-id>'
-$env:TF_VAR_subscription_id = az account show --query id -o tsv
-terraform init
-terraform fmt -check
-terraform validate
-terraform plan -out=sentinel.tfplan
+```text
+Linux VM → Azure Monitor Agent / DCR → Syslog ──────┐
+Azure Resource Manager → diagnostic settings → AzureActivity ─┤
+                                                    ↓
+                                      Log Analytics / Sentinel
+                                                    ↓
+                                  Scheduled analytics → alerts
+                                                    ↓
+                                     Defender XDR incidents
 ```
 
-After explicit deployment approval, run `terraform apply sentinel.tfplan` and `terraform output workspace_name`. This creates `rg-p20-sentinel`, the Log Analytics workspace, and Sentinel onboarding for that workspace.
+## Operational validation
 
-## 2. Connect Azure Activity
+| Test | Outcome | Evidence |
+|---|---|---|
+| Log ingestion | Passed | Syslog connector showed 28 records during validation; AzureActivity later returned 189 records in a 24-hour query |
+| Repeated Linux authentication failures | Passed | Scheduled alert and incident 1 generated; investigation documented and incident closed |
+| Network segmentation | Passed | Network Watcher allow/deny checks reported complete |
+| Azure resource modification detection | Passed | Successful ARM deployment and workload NSG changes generated alerts and incidents; temporary NSG rule removed |
+| Monitoring break/fix | Passed | Monitoring interruption and recovery tests reported complete |
 
-1. Open the **Microsoft Defender portal** and select the lab workspace. If it isn't listed, connect it using the [Defender portal onboarding guide](https://learn.microsoft.com/en-us/unified-secops/microsoft-sentinel-onboard).
-2. In Sentinel **Content hub**, install the **Azure Activity** solution. In **Data connectors**, open **Azure Activity** and launch the Azure Policy assignment wizard.
-3. Select the lab subscription and set the destination to the Terraform workspace. Give the assignment a recognizable name and record its scope and name for cleanup. If the wizard offers a remediation task for the existing subscription, create it and allow the assignment to finish configuring log forwarding. [Microsoft Sentinel onboarding quickstart](https://learn.microsoft.com/en-us/azure/sentinel/quickstart-onboard)
-4. Generate a smoke-test event, then look for it in the lab workspace's logs. Allow time for the first records to arrive. If no events appear, check the policy remediation result and the subscription Activity Log diagnostic settings.
+## Detection and incident lifecycle
 
-```powershell
-az deployment group create --resource-group rg-p20-sentinel --name sentinel-lab-smoke --template-file ./test-deployment.json
-```
+| Detection | Severity | Incident numbers | Final observed status |
+|---|---|---|---|
+| Repeated SSH authentication failures | Low | 1 | Closed |
+| Successful ARM deployment | Low | 2, 3 | Closed |
+| NSG rule change | Low | 4, 5 | Closed |
 
-```kusto
-AzureActivity
-| where ResourceGroup =~ "rg-p20-sentinel"
-| where OperationNameValue =~ "Microsoft.Resources/deployments/write"
-| project TimeGenerated, ActivityStatusValue, Caller, ResourceId, CorrelationId
-| order by TimeGenerated desc
-```
+The management-plane rules were configured to run every 15 minutes, look back one hour, and alert when query results exceeded zero. An ingestion-time filter limited matches to recently ingested records. Incident creation was enabled and suppression disabled for the NSG rule.
 
-## 3. Detect and investigate a fresh event
+The NSG investigation confirmed the authorized temporary rule write and subsequent removal. ARM investigations showed correlated successful deployment events from the lab organizational identity; the exact deployment name was not available in the exported results. Related records must not be counted as independent deployments solely because multiple rows exist.
 
-In the Defender portal, open **Investigation & response → Detection → Analytics**. Create an enabled scheduled query rule called **Successful ARM deployment in the Sentinel lab** and paste in [azure-deployment.kql](azure-deployment.kql).
+Alerts were classified as informational, expected activity / security testing, with comments recording the authorization and test purpose. Incident closure was observed individually; the Defender incident list did not reliably display the records, so direct incident links returned by the Sentinel REST API were used.
 
-| Setting | Value |
-| --- | --- |
-| Severity | Low |
-| Run query every | 15 minutes |
-| Look up data from the last | 1 hour |
-| Alert threshold | Greater than 0 |
-| Incident creation | Enabled |
+## Troubleshooting highlights
 
-The one-hour lookback gives delayed events time to arrive. The query limits matches to records ingested within a single 15-minute rule interval. [Scheduled rule setup](https://learn.microsoft.com/en-us/azure/sentinel/create-analytics-rules) · [Ingestion delay guidance](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay)
+1. **Sentinel onboarding:** Repeated unauthorized and missing identity-claim errors occurred despite successful workspace provisioning. Validated provider registration, subscription context, RBAC and resource accessibility; reproduced the failure with REST. A native Entra organizational identity successfully accessed Defender and enabled Sentinel. Terraform state was reconciled.
+2. **Azure Activity ingestion:** Subscription diagnostic settings were correct, workspace ingestion was enabled, no daily cap or legacy log profile was present, yet queries returned zero records beyond the startup window. Installed the missing Azure Activity solution in Content Hub; ingestion subsequently recovered to 189 records in the preceding 24 hours. The exact cause of the delay was not independently established.
+3. **Incident visibility:** Verified automatic alert and incident creation using KQL and the REST API despite empty Defender list views. Retrieved direct provider incident URLs and used them to inspect and resolve alerts in Defender.
 
-With the rule active, generate another event under a different deployment name.
+See [Troubleshooting report](TROUBLESHOOTING.md) for commands, findings, remediation and limitations.
 
-```powershell
-az deployment group create --resource-group rg-p20-sentinel --name sentinel-lab-detection --template-file ./test-deployment.json
-```
+## FinOps and teardown
 
-After ingestion and the next rule run, open the incident in the Defender portal. Use the alert's events or the workspace logs to identify the caller, timestamp, deployment resource ID, and correlation ID. If the incident includes the earlier smoke test, use the deployment name in the resource ID to select the fresh event. Compare the correlation ID with the Azure Activity Log and record that the deployment was an authorized lab test before closing the incident. If an alert is missing, run the query without its `ingestion_time()` filter to check for the event, then review the scheduled rule's status and settings. [AzureActivity schema](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity)
+The original minimal ARM-only lab estimate is not representative of the expanded environment with a running Linux VM, NAT Gateway, storage and public IP. Measured usage and cost-saving options were recorded locally, but Azure did not provide a reliable actual charge total during the session. No final charge is claimed.
 
-## 4. Clean up
+Terraform teardown was reported complete. Independent post-destroy inventory and temporary role cleanup outputs have not been supplied for this repository update. See [FinOps notes](FINOPS.md).
 
-Remove the connector's lab policy assignment and any subscription Activity Log diagnostic setting it created that targets this workspace. Removing the policy alone can leave the diagnostic setting in place. In this directory, review `terraform plan -destroy` and run `terraform destroy` when you're ready to remove the lab resource group and workspace.
+## Repository scope and reproducibility
+
+The currently published [Terraform configuration](main.tf) is the original minimal workspace/onboarding baseline, not the complete expanded lab configuration used during execution. It is retained for reference; do not assume it reproduces all components described above.
+
+- [ARM deployment detection query](azure-deployment.kql)
+- [NSG modification detection query](nsg-change.kql)
+- [Validation queries](validation.kql)
+- [Empty ARM test template](test-deployment.json)
+- [Troubleshooting report](TROUBLESHOOTING.md)
+- [FinOps notes](FINOPS.md)
+
+The full local Terraform configuration, sanitized screenshots and exported log evidence have not been uploaded by this documentation update. Never publish Terraform state, access tokens, credentials or unredacted identity/network details.
+
+## Skills demonstrated
+
+Azure administration, Terraform and state reconciliation, Microsoft Entra ID, Azure RBAC, Microsoft Sentinel, Azure Monitor, Log Analytics, KQL, Linux authentication monitoring, NSGs, Network Watcher, REST APIs, PowerShell, incident investigation, operational troubleshooting and FinOps.

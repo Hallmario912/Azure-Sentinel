@@ -1,3 +1,5 @@
+![Microsoft Sentinel Project](assets/thumbnail.png)
+
 # Project 20 — Microsoft Sentinel SIEM Deployment & Incident Investigation
 
 **Status: Completed — December 14, 2026 | Region: East US 2**

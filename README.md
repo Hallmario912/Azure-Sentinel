@@ -51,6 +51,105 @@ The NSG investigation confirmed the authorized temporary rule write and subseque
 
 Alerts were classified as informational, expected activity / security testing, with comments recording the authorization and test purpose. Incident closure was observed individually; the Defender incident list did not reliably display the records, so direct incident links returned by the Sentinel REST API were used.
 
+## Lab evidence — screenshots and exported logs
+
+Screenshots are grouped by operational purpose rather than upload order. Intermediate incident states are preserved to show the investigation lifecycle; timestamps in Log Analytics are UTC.
+
+### 1. Onboarding and telemetry configuration
+
+**Azure CLI provider registration and identity-context checks**
+
+![Azure CLI provider registration and identity-context checks](Screenshots%20P20/Screenshot%202026-12-14%20153519.png)
+
+**Sentinel workspace connected to Microsoft Defender**
+
+![Sentinel workspace connected to Microsoft Defender](Screenshots%20P20/Screenshot%202026-12-14%20194025.png)
+
+**Syslog via AMA connected — 28 records and Linux authentication DCR**
+
+![Syslog via AMA connected — 28 records and Linux authentication DCR](Screenshots%20P20/Screenshot%202026-12-14%20164316.png)
+
+### 2. Azure Activity ingestion troubleshooting and recovery
+
+**Initial AzureActivity query returned no records over 24 hours**
+
+![Initial AzureActivity query returned no records over 24 hours](Screenshots%20P20/Screenshot%202026-12-14%20171151.png)
+
+**Targeted two-hour query also returned no records**
+
+![Targeted two-hour query also returned no records](Screenshots%20P20/Screenshot%202026-12-14%20171354.png)
+
+**Query history documents repeated zero-result checks**
+
+![Query history documents repeated zero-result checks](Screenshots%20P20/Screenshot%202026-12-14%20195854.png)
+
+**Recovery validated — 189 AzureActivity records in 24 hours**
+
+![Recovery validated — 189 AzureActivity records in 24 hours](Screenshots%20P20/Screenshot%202026-12-14%20200508.png)
+
+### 3. Detection rules and management-plane testing
+
+**Three enabled low-severity scheduled analytics rules**
+
+![Three enabled low-severity scheduled analytics rules](Screenshots%20P20/Screenshot%202026-12-14%20194212.png)
+
+**NSG write event captured with Start, Accept and Success states**
+
+![NSG write event captured with Start, Accept and Success states](Screenshots%20P20/Screenshot%202026-12-14%20202331.png)
+
+**NSG detection query returned two matching records**
+
+![NSG detection query returned two matching records](Screenshots%20P20/Screenshot%202026-12-14%20203033.png)
+
+**SecurityAlert query confirms alerts for all three detection types**
+
+![SecurityAlert query confirms alerts for all three detection types](Screenshots%20P20/Screenshot%202026-12-14%20203751.png)
+
+**SecurityIncident query shows four incidents at an intermediate checkpoint**
+
+![SecurityIncident query shows four incidents at an intermediate checkpoint](Screenshots%20P20/Screenshot%202026-12-14%20204008.png)
+
+**Azure CLI and Sentinel REST API enumerate all five incidents despite portal visibility issues**
+
+![Azure CLI and Sentinel REST API enumerate all five incidents despite portal visibility issues](Screenshots%20P20/Screenshot%202026-12-14%20204811.png)
+
+### 4. Incident investigation and closure
+
+**NSG incident 5 before investigation and resolution**
+
+![NSG incident 5 before investigation and resolution](Screenshots%20P20/Screenshot%202026-12-14%20205057.png)
+
+**NSG alert details and two related query results**
+
+![NSG alert details and two related query results](Screenshots%20P20/Screenshot%202026-12-14%20205413.png)
+
+**NSG incident 5 closed with alert resolved**
+
+![NSG incident 5 closed with alert resolved](Screenshots%20P20/Screenshot%202026-12-14%20210139.png)
+
+**NSG incident 4 closed**
+
+![NSG incident 4 closed](Screenshots%20P20/Screenshot%202026-12-14%20211224.png)
+
+**ARM deployment incident 3 closed**
+
+![ARM deployment incident 3 closed](Screenshots%20P20/Screenshot%202026-12-14%20212048.png)
+
+**ARM deployment incident 2 closed with alert shown as resolved**
+
+![ARM deployment incident 2 closed with alert shown as resolved](Screenshots%20P20/Screenshot%202026-12-14%20212854.png)
+
+### 5. Exported query evidence
+
+| CSV export | Contents verified |
+|---|---|
+| [query_data.csv](query_data.csv) | 50 AzureActivity rows, including deployment and Sentinel content operations |
+| [P20-AzureActivity-Ingestion-Verified.csv](P20-AzureActivity-Ingestion-Verified.csv) | 20 Syslog rows (Linux authentication telemetry), despite the filename |
+| [Successful ARM deployment in the Sentinel lab.csv](Successful%20ARM%20deployment%20in%20the%20Sentinel%20lab.csv) | 32 rows with time, resource group, resource ID and correlation ID |
+| [NSG rule change in Sentinel Lab.csv](NSG%20rule%20change%20in%20Sentinel%20Lab.csv) | Identical file content to the ARM export; not independent NSG evidence |
+
+The NSG screenshots above provide direct evidence of rule-change detection. CSV rows are samples, not total event counts or counts of unique deployments. Review exported resource identifiers and log fields for sensitive information before redistribution.
+
 ## Troubleshooting highlights
 
 1. **Sentinel onboarding:** Repeated unauthorized and missing identity-claim errors occurred despite successful workspace provisioning. Validated provider registration, subscription context, RBAC and resource accessibility; reproduced the failure with REST. A native Entra organizational identity successfully accessed Defender and enabled Sentinel. Terraform state was reconciled.
@@ -76,7 +175,7 @@ The currently published [Terraform configuration](main.tf) is the original minim
 - [Troubleshooting report](TROUBLESHOOTING.md)
 - [FinOps notes](FINOPS.md)
 
-The full local Terraform configuration, sanitized screenshots and exported log evidence have not been uploaded by this documentation update. Never publish Terraform state, access tokens, credentials or unredacted identity/network details.
+The expanded local Terraform configuration has not been uploaded. The repository now includes 19 screenshots and four CSV exports, indexed in the lab evidence section above. Network segmentation, monitoring break/fix and teardown remain reported outcomes rather than independently verified by the uploaded screenshots. Never publish Terraform state, access tokens, credentials or unredacted identity/network details.
 
 ## Skills demonstrated
 

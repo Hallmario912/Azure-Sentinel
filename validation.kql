@@ -1,0 +1,26 @@
+// Execute each query separately. Review/redact sensitive results before publishing.
+Syslog
+| where TimeGenerated > ago(1h)
+| project TimeGenerated, Computer, Facility, SeverityLevel, SyslogMessage
+| order by TimeGenerated desc
+
+AzureActivity
+| where TimeGenerated > ago(24h)
+| count
+
+AzureActivity
+| where TimeGenerated > ago(24h)
+| where OperationNameValue in~ ("Microsoft.Network/networkSecurityGroups/securityRules/write", "Microsoft.Network/networkSecurityGroups/securityRules/delete")
+| project TimeGenerated, OperationNameValue, ActivityStatusValue, ResourceGroup, ResourceId
+| order by TimeGenerated desc
+
+SecurityAlert
+| where TimeGenerated >= ago(24h)
+| project TimeGenerated, AlertName, AlertSeverity, ProviderName, SystemAlertId
+| order by TimeGenerated desc
+
+SecurityIncident
+| where TimeGenerated >= ago(24h)
+| summarize arg_max(TimeGenerated, *) by IncidentNumber
+| project TimeGenerated, IncidentNumber, Title, Severity, Status
+| order by TimeGenerated desc

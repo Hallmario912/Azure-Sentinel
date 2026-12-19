@@ -10,6 +10,8 @@ This Azure cloud engineering lab implements and validates a small operational se
 
 **Results:** All five planned operational test paths completed; three scheduled detection rules produced alerts and incidents; five incidents were investigated and closed. Infrastructure teardown was completed as reported at lab closeout.
 
+**Operational procedure:** [NSG change incident triage runbook](docs/runbook.md)
+
 ## Architecture
 
 - Terraform-managed Azure resource group and Log Analytics workspace with Microsoft Sentinel.
